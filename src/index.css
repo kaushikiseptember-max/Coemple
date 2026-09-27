@@ -1,0 +1,174 @@
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+@layer base {
+  :root,
+  .dark {
+    color-scheme: dark;
+    --bg-base: #0B0B0D;
+    --bg-surface: #141417;
+    --bg-card: #1A1A1F;
+    --bg-muted: #22222A;
+    --border-subtle: #27272F;
+    --border-strong: #3F3F4E;
+    --text-primary: #F7F7F9;
+    --text-secondary: #A1A1AA;
+    --text-muted: #71717A;
+    --accent-lavender: #8F7CFF;
+    --accent-lavender-soft: rgba(143, 124, 255, 0.12);
+    --accent-lavender-deep: #6F5CE7;
+  }
+
+  * {
+    border-color: var(--border-subtle);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: #0B0B0D;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #0B0B0D;
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  ::selection {
+    background-color: #C9C1FF;
+    color: #0B0B0D;
+  }
+
+  .dark ::selection {
+    background-color: #6F5CE7;
+    color: #FFFFFF;
+  }
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 139, 149, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 139, 149, 0.5);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.2);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 161, 170, 0.4);
+}
+
+/* Glass & Card Utilities */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dark .glass-panel {
+  background: rgba(20, 20, 23, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.mono-num {
+  font-variant-numeric: tabular-nums;
+  font-family: inherit;
+}
+
+/* Focus rings */
+.focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid #8F7CFF;
+  outline-offset: 1px;
+}
+
+/* Shimmer animation for loading states */
+.home-hero-canvas {
+  background-color: #0B0B0D;
+  background-image:
+    radial-gradient(ellipse 70% 45% at 50% -8%, rgba(143, 124, 255, 0.14), transparent 58%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 56px 56px, 56px 56px;
+}
+
+.home-hero-noise {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.hero-accent-glow {
+  background: linear-gradient(110deg, rgba(143, 124, 255, 0.08) 0%, rgba(143, 124, 255, 0.22) 45%, rgba(143, 124, 255, 0.06) 100%);
+  background-size: 220% 100%;
+  animation: heroAccentShift 14s ease-in-out infinite;
+}
+
+@keyframes heroAccentShift {
+  0%, 100% { background-position: 0% 50%; opacity: 0.55; }
+  50% { background-position: 100% 50%; opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-accent-glow {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.animate-shimmer::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, 0.08) 20%,
+    rgba(255, 255, 255, 0.18) 60%,
+    rgba(255, 255, 255, 0)
+  );
+  animation: shimmer 2s infinite;
+  content: '';
+}

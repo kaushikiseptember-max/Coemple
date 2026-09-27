@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <!-- Soft lavender background gradient -->
+    <linearGradient id="bg" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%"   stop-color="#F2EFFF"/>
+      <stop offset="100%" stop-color="#E4DCFF"/>
+    </linearGradient>
+
+    <!-- Unified gradient for all logo mark elements: lighter top-left, deeper bottom-right -->
+    <linearGradient id="logo" x1="52" y1="48" x2="158" y2="158" gradientUnits="userSpaceOnUse">
+      <stop offset="0%"   stop-color="#9B8EFF"/>
+      <stop offset="50%"  stop-color="#7060F0"/>
+      <stop offset="100%" stop-color="#5040D3"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded square card background -->
+  <rect width="200" height="200" rx="42" ry="42" fill="url(#bg)"/>
+
+  <!--
+    C Arc:
+    Circle centre ≈ (87, 100), radius = 63.
+    Opens to the right.  Start ≈ top-right (1 o'clock), end ≈ bottom-right (5 o'clock).
+    cos(-38°)≈0.788, sin(-38°)≈-0.616
+      start : (87 + 63*0.788 , 100 + 63*(-0.616)) ≈ (136.6, 61.2)
+      end   : (87 + 63*0.788 , 100 + 63*( 0.616)) ≈ (136.6, 138.8)
+    large-arc=1, sweep=0  → goes through the left side → correct C shape.
+  -->
+  <path
+    d="M136.6 61 A63 63 0 1 0 136.6 139"
+    stroke="url(#logo)"
+    stroke-width="17"
+    stroke-linecap="round"
+    fill="none"
+  />
+
+  <!--
+    Swoosh / underline curve:
+    Starts bottom-left, dips down through the midpoint, rises to meet
+    the bottom-right area – giving the "smile" sweep under the people.
+  -->
+  <path
+    d="M69 141 Q104 163 139 139"
+    stroke="url(#logo)"
+    stroke-width="9"
+    stroke-linecap="round"
+    fill="none"
+  />
+
+  <!--
+    Three person silhouettes — ascending left to right in both height and size.
+    Each silhouette = circular head + dome-top body arch.
+    All body bottoms align at y = 123 for a clean baseline.
+  -->
+
+  <!-- Person 1 — leftmost, smallest -->
+  <circle cx="90" cy="93" r="8.5" fill="url(#logo)"/>
+  <!-- Dome body: arch from (76,123) up through apex (90,107) down to (104,123) -->
+  <path d="M76 123 Q76 107 90 107 Q104 107 104 123 Z" fill="url(#logo)"/>
+
+  <!-- Person 2 — centre, medium -->
+  <circle cx="114" cy="86" r="10" fill="url(#logo)"/>
+  <path d="M99 123 Q99 103 114 103 Q129 103 129 123 Z" fill="url(#logo)"/>
+
+  <!-- Person 3 — rightmost, tallest -->
+  <circle cx="138" cy="78" r="11.5" fill="url(#logo)"/>
+  <path d="M121 123 Q121 98 138 98 Q155 98 155 123 Z" fill="url(#logo)"/>
+</svg>
