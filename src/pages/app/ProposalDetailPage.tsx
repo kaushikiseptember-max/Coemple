@@ -5,12 +5,14 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { formatINR } from '../../lib/utils';
+import { printDocument, downloadFile } from '../../lib/exportUtils';
 import {
   ArrowLeft,
   Send,
   CheckCircle2,
   Download,
   Copy,
+  Printer,
   FileText,
   Building2,
   Calendar,
@@ -115,10 +117,24 @@ export const ProposalDetailPage: React.FC = () => {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => alert('PDF export generated for ' + proposal.title)}
-            leftIcon={<Download className="w-3.5 h-3.5" />}
+            onClick={printDocument}
+            leftIcon={<Printer className="w-3.5 h-3.5" />}
+            title="Open browser print dialog to save as PDF or print"
           >
-            PDF Export
+            Print / Save PDF
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              const scopeText = `# ${proposal.title}\nClient: ${proposal.companyName} (${proposal.contactName})\nTotal Commercial Scope: INR ₹${proposal.totalAmount.toLocaleString('en-IN')}\n\n## Client Understanding\n${proposal.clientUnderstanding}\n\n## Deliverables\n${proposal.scopeOfWork.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\n## Terms\n${proposal.termsAndConditions.map((t) => `- ${t}`).join('\n')}`;
+              downloadFile(`${proposal.id}-commercial-scope.md`, scopeText, 'text/markdown');
+            }}
+            leftIcon={<Download className="w-3.5 h-3.5" />}
+            title="Download scope as Markdown"
+          >
+            Export Scope
           </Button>
 
           {proposal.status !== 'accepted' && (

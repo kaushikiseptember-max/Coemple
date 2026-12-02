@@ -5,20 +5,25 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { formatDate } from '../../lib/utils';
+import { downloadReportData } from '../../lib/exportUtils';
 import {
-  BarChart3,
   FileText,
   Download,
-  Share2,
   Eye,
   Plus,
-  CheckCircle2,
-  Calendar,
 } from 'lucide-react';
 
 export const ReportsPage: React.FC = () => {
-  const { reports } = useAppStore();
+  const { reports, addReport, currentUser } = useAppStore();
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+
+  // New report form state
+  const [newTitle, setNewTitle] = useState('Weekly Revenue & Qualification Brief');
+  const [newType, setNewType] = useState('Weekly sales report');
+  const [newSummary, setNewSummary] = useState(
+    'Lead intake pace grew 22% this cycle with 4 new commercial proposals submitted. Discovery signals in retail and logistics exhibit higher conversion probability.'
+  );
 
   const reportTypes = [
     'All Types',
@@ -33,6 +38,28 @@ export const ReportsPage: React.FC = () => {
     if (filterType === 'All Types') return true;
     return r.type === filterType;
   });
+
+  const handleCreateReport = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+
+    addReport({
+      title: newTitle.trim(),
+      type: newType,
+      ownerName: currentUser.name,
+      status: 'Ready',
+      downloadFormat: 'PDF',
+      summaryText: newSummary.trim(),
+      metricsSummary: {
+        'Qualified Pipeline': '₹18,50,000',
+        'Conversion Velocity': '14.2 days',
+        'AI Response Efficiency': '98.4%',
+        'Closed Deals': '6 won',
+      },
+    });
+
+    setIsGenerateModalOpen(false);
+  };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -55,7 +82,7 @@ export const ReportsPage: React.FC = () => {
         <Button
           size="sm"
           variant="lavender"
-          onClick={() => alert('New executive report generated.')}
+          onClick={() => setIsGenerateModalOpen(true)}
           leftIcon={<Plus className="w-3.5 h-3.5" />}
         >
           Generate New Report
@@ -138,8 +165,8 @@ export const ReportsPage: React.FC = () => {
                       <Button
                         size="xs"
                         variant="ghost"
-                        onClick={() => alert(`Downloading ${rep.title} (${rep.downloadFormat})`)}
-                        title="Download report"
+                        onClick={() => downloadReportData(rep)}
+                        title="Download report file"
                       >
                         <Download className="w-3.5 h-3.5" />
                       </Button>
@@ -192,13 +219,70 @@ export const ReportsPage: React.FC = () => {
               <Button
                 size="sm"
                 variant="lavender"
-                onClick={() => alert('Report downloaded.')}
+                onClick={() => downloadReportData(selectedReport)}
                 leftIcon={<Download className="w-3.5 h-3.5" />}
               >
-                Download {selectedReport.downloadFormat}
+                Download Data File
               </Button>
             </div>
           </div>
+        </Dialog>
+      )}
+
+      {/* Generate Report Dialog */}
+      {isGenerateModalOpen && (
+        <Dialog
+          isOpen={isGenerateModalOpen}
+          onClose={() => setIsGenerateModalOpen(false)}
+          title="Generate Executive Intelligence Report"
+          description="Synthesize pipeline velocity, customer demand, and workforce telemetry into a structured brief."
+          maxWidth="md"
+        >
+          <form onSubmit={handleCreateReport} className="space-y-4 text-xs">
+            <div className="space-y-1">
+              <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Report Title</label>
+              <input
+                type="text"
+                required
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Report Category</label>
+              <select
+                value={newType}
+                onChange={(e) => setNewType(e.target.value)}
+                className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
+              >
+                <option value="Weekly sales report">Weekly sales report</option>
+                <option value="Customer requirement report">Customer requirement report</option>
+                <option value="Employee performance report">Employee performance report</option>
+                <option value="Lead report">Lead report</option>
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Executive Summary Context</label>
+              <textarea
+                rows={3}
+                value={newSummary}
+                onChange={(e) => setNewSummary(e.target.value)}
+                className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] p-2.5 focus-ring leading-relaxed"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#E7E7EB] dark:border-[#27272F]">
+              <Button type="button" size="sm" variant="outline" onClick={() => setIsGenerateModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" variant="lavender" leftIcon={<Plus className="w-3.5 h-3.5" />}>
+                Generate & Save Brief
+              </Button>
+            </div>
+          </form>
         </Dialog>
       )}
     </div>

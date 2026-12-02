@@ -7,3 +7,4 @@ export * from './reportService';
 export * from './discoveryService';
 export * from './dashboardService';
 export * from './pricingService';
+export * from './aiChatService';
