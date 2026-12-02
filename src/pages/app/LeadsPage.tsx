@@ -5,32 +5,72 @@ import { Lead, LeadStage } from '../../types';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Tabs } from '../../components/ui/Tabs';
+import { Dialog } from '../../components/ui/Dialog';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ScoreBadge } from '../../components/common/ScoreBadge';
 import { formatINR, timeAgo } from '../../lib/utils';
+import { exportLeadsToCSV } from '../../lib/exportUtils';
 import {
   Search,
-  Filter,
   ArrowUpDown,
   Plus,
   Compass,
   ArrowRight,
-  UserCheck,
-  CheckCircle2,
-  FileSpreadsheet,
+  Download,
+  Building2,
+  Mail,
+  MapPin,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export const LeadsPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { leads, updateLeadStage, assignLead, employees } = useAppStore();
+  const { leads, updateLeadStage, addManualLead, employees } = useAppStore();
 
   const initialStageFilter = searchParams.get('stage') || 'all';
   const [activeTab, setActiveTab] = useState<string>(initialStageFilter);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLeads, setSelectedLeads] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<'score' | 'activity' | 'budget'>('score');
+
+  // Add Lead Modal State
+  const [isAddLeadOpen, setIsAddLeadOpen] = useState(false);
+  const [newLeadName, setNewLeadName] = useState('');
+  const [newCompanyName, setNewCompanyName] = useState('');
+  const [newIndustry, setNewIndustry] = useState('Technology');
+  const [newEmail, setNewEmail] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [newLocation, setNewLocation] = useState('Bangalore, KA');
+  const [newBudget, setNewBudget] = useState(75000);
+  const [newRequirement, setNewRequirement] = useState('');
+  const [newOwnerId, setNewOwnerId] = useState(employees[0]?.id || '');
+
+  const handleCreateLead = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newLeadName.trim() || !newCompanyName.trim()) return;
+
+    const createdId = addManualLead({
+      name: newLeadName.trim(),
+      companyName: newCompanyName.trim(),
+      industry: newIndustry,
+      email: newEmail.trim() || `contact@${newCompanyName.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+      phone: newPhone.trim() || '+91 98000 00000',
+      location: newLocation,
+      budget: Number(newBudget) || 50000,
+      requirement: newRequirement.trim() || 'Custom software development & automation integration',
+      intent: 'high',
+      stage: 'discovered',
+      ownerId: newOwnerId,
+    });
+
+    setIsAddLeadOpen(false);
+    // Reset form
+    setNewLeadName('');
+    setNewCompanyName('');
+    setNewRequirement('');
+    navigate(`/app/leads/${createdId}`);
+  };
 
   const tabs = [
     { id: 'all', label: 'All Leads', count: leads.length },
@@ -109,7 +149,26 @@ export const LeadsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="lavender"
+            onClick={() => setIsAddLeadOpen(true)}
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
+          >
+            Add Lead
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => exportLeadsToCSV(filteredLeads)}
+            leftIcon={<Download className="w-3.5 h-3.5" />}
+            title="Download CSV export of active leads"
+          >
+            Export CSV
+          </Button>
+
           <Button
             size="sm"
             variant="outline"
@@ -163,8 +222,61 @@ export const LeadsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Data Table */}
-      <Card className="overflow-hidden">
+      {/* Mobile Card View (md:hidden) */}
+      <div className="md:hidden space-y-3">
+        {filteredLeads.length === 0 ? (
+          <Card className="p-8 text-center text-xs text-[#71717A] dark:text-[#A1A1AA]">
+            No leads match your active view criteria.
+          </Card>
+        ) : (
+          filteredLeads.map((lead) => (
+            <Card
+              key={lead.id}
+              onClick={() => navigate(`/app/leads/${lead.id}`)}
+              className="p-4 space-y-3 cursor-pointer hover:border-[#8F7CFF] transition-all"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-sm text-[#0B0B0D] dark:text-[#F7F7F9]">{lead.name}</h3>
+                  <div className="text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] flex items-center gap-1 mt-0.5">
+                    <Building2 className="w-3 h-3 text-[#8F7CFF]" />
+                    <span>{lead.company.name}</span>
+                  </div>
+                </div>
+                <ScoreBadge score={lead.score} label={lead.intent} size="sm" />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <StatusBadge stage={lead.stage} size="sm" />
+                <span className="font-bold mono-num text-[#8F7CFF]">
+                  {lead.budgetFormatted || formatINR(lead.budgetMax || 0)}
+                </span>
+                <span className="text-[11px] text-[#71717A] dark:text-[#A1A1AA]">
+                  • {timeAgo(lead.lastActivityAt)}
+                </span>
+              </div>
+
+              {lead.requirement && (
+                <p className="text-xs text-[#52525B] dark:text-[#D4D4D8] line-clamp-2 bg-[#F7F7F9] dark:bg-[#101014] p-2 rounded">
+                  {lead.requirement}
+                </p>
+              )}
+
+              <div className="flex items-center justify-between pt-2 border-t border-[#E7E7EB] dark:border-[#27272F] text-xs">
+                <span className="text-[11px] text-[#71717A]">
+                  Owner: <strong>{lead.ownerName || 'Unassigned'}</strong>
+                </span>
+                <Button size="xs" variant="ghost" rightIcon={<ArrowRight className="w-3 h-3" />}>
+                  Details
+                </Button>
+              </div>
+            </Card>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Main Data Table (hidden on mobile) */}
+      <Card className="hidden md:block overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
@@ -267,6 +379,140 @@ export const LeadsPage: React.FC = () => {
           </table>
         </div>
       </Card>
+
+      {/* Add Manual Lead Dialog */}
+      {isAddLeadOpen && (
+        <Dialog
+          isOpen={isAddLeadOpen}
+          onClose={() => setIsAddLeadOpen(false)}
+          title="Add New Business Lead"
+          description="Enter prospect coordinates to automatically generate CRM record and AI conversation thread."
+          maxWidth="lg"
+        >
+          <form onSubmit={handleCreateLead} className="space-y-4 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Prospect Contact Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Vikram Malhotra"
+                  value={newLeadName}
+                  onChange={(e) => setNewLeadName(e.target.value)}
+                  className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Company Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. ZenScale Logistics"
+                  value={newCompanyName}
+                  onChange={(e) => setNewCompanyName(e.target.value)}
+                  className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Industry</label>
+                <select
+                  value={newIndustry}
+                  onChange={(e) => setNewIndustry(e.target.value)}
+                  className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
+                >
+                  <option value="Technology">Technology & SaaS</option>
+                  <option value="E-Commerce & Retail">E-Commerce & Retail</option>
+                  <option value="Logistics & Fleet">Logistics & Fleet</option>
+                  <option value="Fintech & Payments">Fintech & Payments</option>
+                  <option value="Healthcare & Pharma">Healthcare & Pharma</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Est. Opportunity Budget (INR)</label>
+                <input
+                  type="number"
+                  min={10000}
+                  step={5000}
+                  value={newBudget}
+                  onChange={(e) => setNewBudget(Number(e.target.value))}
+                  className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Contact Email</label>
+                <input
+                  type="email"
+                  placeholder="vikram@zenscale.in"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Phone / WhatsApp</label>
+                <input
+                  type="tel"
+                  placeholder="+91 98110 54321"
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value)}
+                  className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Location</label>
+                <input
+                  type="text"
+                  placeholder="Mumbai, MH / Delhi NCR"
+                  value={newLocation}
+                  onChange={(e) => setNewLocation(e.target.value)}
+                  className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Assign Owner</label>
+                <select
+                  value={newOwnerId}
+                  onChange={(e) => setNewOwnerId(e.target.value)}
+                  className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
+                >
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.name} ({emp.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Identified Business Requirement</label>
+              <textarea
+                rows={2}
+                placeholder="e.g. Migration to multi-vendor checkout and automated WhatsApp order tracking."
+                value={newRequirement}
+                onChange={(e) => setNewRequirement(e.target.value)}
+                className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] p-2.5 focus-ring"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#E7E7EB] dark:border-[#27272F]">
+              <Button type="button" size="sm" variant="outline" onClick={() => setIsAddLeadOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" variant="lavender" leftIcon={<Plus className="w-3.5 h-3.5" />}>
+                Create Lead & Launch AI
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
     </div>
   );
 };

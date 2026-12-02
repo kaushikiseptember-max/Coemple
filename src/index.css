@@ -172,3 +172,38 @@
   animation: shimmer 2s infinite;
   content: '';
 }
+
+/* Hero Headline Typewriter Effect */
+.hero-typewriter-container {
+  position: relative;
+  display: inline-block;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.hero-typewriter-caret {
+  display: inline-block;
+  vertical-align: -0.05em;
+  background-color: currentColor;
+  box-shadow: 0 0 10px currentColor;
+  animation: heroCaretPulse 0.75s ease-in-out infinite;
+}
+
+@keyframes heroCaretPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  50% {
+    opacity: 0.15;
+    transform: scaleY(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-typewriter-caret {
+    animation: none;
+    display: none;
+  }
+}
+

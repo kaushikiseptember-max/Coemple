@@ -4,16 +4,14 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { formatINR } from '../../lib/utils';
+import { downloadInvoiceDoc } from '../../lib/exportUtils';
 import {
   Coins,
   CreditCard,
   Plus,
   Zap,
-  CheckCircle2,
   Download,
-  Check,
-  TrendingUp,
-  Clock,
+  Sparkles,
 } from 'lucide-react';
 
 export const CreditsPage: React.FC = () => {
@@ -180,17 +178,25 @@ export const CreditsPage: React.FC = () => {
 export const BillingPage: React.FC = () => {
   const { subscription, updateSubscription } = useAppStore();
   const [selectedCycle, setSelectedCycle] = useState<'monthly' | 'quarterly' | 'yearly'>('monthly');
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const plans = [
+  const basePlans = [
     { id: 'starter', name: 'Starter', price: 499, credits: 2500, employees: 2 },
     { id: 'growth', name: 'Growth', price: 999, credits: 5000, employees: 5 },
     { id: 'business', name: 'Business', price: 1999, credits: 10000, employees: 10 },
     { id: 'custom', name: 'Custom Enterprise', price: 4999, credits: 25000, employees: 50 },
   ];
 
+  const getCycleMultiplier = () => {
+    if (selectedCycle === 'yearly') return 0.8;
+    if (selectedCycle === 'quarterly') return 0.9;
+    return 1.0;
+  };
+
   const handleSelectPlan = (planId: any) => {
     updateSubscription(planId, selectedCycle);
-    alert(`Workspace plan updated to ${planId.toUpperCase()}.`);
+    setSuccessMsg(`Workspace tier updated to ${planId.toUpperCase()} on ${selectedCycle} billing.`);
+    setTimeout(() => setSuccessMsg(null), 4000);
   };
 
   return (
@@ -205,7 +211,50 @@ export const BillingPage: React.FC = () => {
             Manage current SaaS tier, active team seat allowances and payment history.
           </p>
         </div>
+
+        {/* Cycle Toggle Tabs */}
+        <div className="flex items-center gap-1 rounded-lg border border-[#E7E7EB] dark:border-[#27272F] bg-[#F7F7F9] dark:bg-[#1A1A1F] p-1 text-xs">
+          <button
+            type="button"
+            onClick={() => setSelectedCycle('monthly')}
+            className={`px-3 py-1 font-semibold rounded-md transition-all ${
+              selectedCycle === 'monthly'
+                ? 'bg-[#8F7CFF] text-white shadow-xs'
+                : 'text-[#71717A] dark:text-[#A1A1AA]'
+            }`}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedCycle('quarterly')}
+            className={`px-3 py-1 font-semibold rounded-md transition-all ${
+              selectedCycle === 'quarterly'
+                ? 'bg-[#8F7CFF] text-white shadow-xs'
+                : 'text-[#71717A] dark:text-[#A1A1AA]'
+            }`}
+          >
+            Quarterly (-10%)
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedCycle('yearly')}
+            className={`px-3 py-1 font-semibold rounded-md transition-all ${
+              selectedCycle === 'yearly'
+                ? 'bg-[#8F7CFF] text-white shadow-xs'
+                : 'text-[#71717A] dark:text-[#A1A1AA]'
+            }`}
+          >
+            Yearly (-20%)
+          </button>
+        </div>
       </div>
+
+      {successMsg && (
+        <div className="p-3.5 rounded-lg bg-[#EBF7F0] border border-[#C6EAD7] text-[#1E774E] dark:bg-[rgba(45,155,104,0.15)] dark:border-[rgba(45,155,104,0.3)] dark:text-[#4ADE80] text-xs font-semibold animate-in fade-in">
+          ✓ {successMsg}
+        </div>
+      )}
 
       {/* Current Active Plan Card */}
       <Card className="p-6 border-l-4 border-l-[#8F7CFF] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -243,8 +292,10 @@ export const BillingPage: React.FC = () => {
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {plans.map((p) => {
+          {basePlans.map((p) => {
             const isCurrent = subscription.planId === p.id;
+            const effectivePrice = Math.round(p.price * getCycleMultiplier());
+
             return (
               <Card
                 key={p.id}
@@ -260,11 +311,14 @@ export const BillingPage: React.FC = () => {
                     )}
                   </div>
                   <div className="text-xl font-bold text-[#8F7CFF] mono-num mt-2">
-                    {formatINR(p.price)} <span className="text-xs text-[#71717A] font-normal">/ mo</span>
+                    {formatINR(effectivePrice)} <span className="text-xs text-[#71717A] font-normal">/ mo</span>
                   </div>
                   <div className="mt-3 text-xs text-[#71717A] dark:text-[#A1A1AA] space-y-1">
                     <div>✓ {p.credits.toLocaleString()} monthly credits</div>
                     <div>✓ Up to {p.employees} employees</div>
+                    {selectedCycle !== 'monthly' && (
+                      <div className="text-[#2D9B68] font-medium">✓ {selectedCycle === 'yearly' ? '20%' : '10%'} savings applied</div>
+                    )}
                   </div>
                 </div>
 
@@ -274,7 +328,7 @@ export const BillingPage: React.FC = () => {
                   disabled={isCurrent}
                   onClick={() => handleSelectPlan(p.id)}
                 >
-                  {isCurrent ? 'Current Plan' : 'Switch to Plan'}
+                  {isCurrent ? 'Current Plan' : `Switch (${selectedCycle})`}
                 </Button>
               </Card>
             );
@@ -305,7 +359,12 @@ export const BillingPage: React.FC = () => {
                 <td className="py-2.5 font-bold text-[#8F7CFF] mono-num">₹1,999</td>
                 <td className="py-2.5 text-[#2D9B68] font-semibold">Paid</td>
                 <td className="py-2.5 text-right">
-                  <Button size="xs" variant="ghost" onClick={() => alert('Downloading invoice PDF...')}>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => downloadInvoiceDoc('INV-2026-0828', subscription.planName, subscription.priceINR)}
+                    title="Download Official Invoice"
+                  >
                     <Download className="w-3.5 h-3.5" />
                   </Button>
                 </td>

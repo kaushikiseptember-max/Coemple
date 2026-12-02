@@ -9,14 +9,16 @@ import {
   Command,
   LogOut,
   Sliders,
+  Menu,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 interface TopbarProps {
   onOpenNotifications: () => void;
+  onOpenMobileSidebar?: () => void;
 }
 
-export const Topbar: React.FC<TopbarProps> = ({ onOpenNotifications }) => {
+export const Topbar: React.FC<TopbarProps> = ({ onOpenNotifications, onOpenMobileSidebar }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const {
@@ -64,10 +66,19 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenNotifications }) => {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 w-full items-center justify-between border-b border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF]/90 dark:bg-[#141417]/90 px-4 sm:px-6 backdrop-blur-md">
-      {/* Left: Page Title & Breadcrumb */}
-      <div className="flex items-center gap-3">
-        <h1 className="text-sm font-semibold tracking-tight text-[#0B0B0D] dark:text-[#F7F7F9]">
+    <header className="sticky top-0 z-20 flex h-14 w-full items-center justify-between border-b border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF]/90 dark:bg-[#141417]/90 px-3 sm:px-6 backdrop-blur-md">
+      {/* Left: Mobile menu toggle + Page Title & Breadcrumb */}
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onOpenMobileSidebar}
+          className="md:hidden rounded-md p-1.5 text-[#71717A] hover:bg-[#F0F0F4] hover:text-[#0B0B0D] dark:text-[#A1A1AA] dark:hover:bg-[#22222A] dark:hover:text-[#F7F7F9] transition-colors shrink-0"
+          aria-label="Open sidebar menu"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+
+        <h1 className="text-sm font-semibold tracking-tight text-[#0B0B0D] dark:text-[#F7F7F9] truncate">
           {getPageTitle()}
         </h1>
         <div className="hidden md:flex items-center gap-1.5 text-xs text-[#8B8B95] dark:text-[#71717A] border-l border-[#E7E7EB] dark:border-[#27272F] pl-3">
@@ -76,12 +87,12 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenNotifications }) => {
       </div>
 
       {/* Center/Right Actions */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Command Search Trigger */}
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        {/* Command Search Trigger (Icon on mobile, input on sm+) */}
         <button
           type="button"
           onClick={() => setCommandPaletteOpen(true)}
-          className="flex h-8 w-44 sm:w-60 items-center justify-between rounded-md border border-[#E7E7EB] dark:border-[#27272F] bg-[#F7F7F9] dark:bg-[#1A1A1F] px-2.5 text-xs text-[#71717A] dark:text-[#A1A1AA] hover:border-[#DDD6FE] dark:hover:border-[#3F3F4E] transition-all"
+          className="hidden sm:flex h-8 w-44 sm:w-60 items-center justify-between rounded-md border border-[#E7E7EB] dark:border-[#27272F] bg-[#F7F7F9] dark:bg-[#1A1A1F] px-2.5 text-xs text-[#71717A] dark:text-[#A1A1AA] hover:border-[#DDD6FE] dark:hover:border-[#3F3F4E] transition-all"
         >
           <div className="flex items-center gap-2 truncate">
             <Search className="h-3.5 w-3.5 shrink-0" />
@@ -90,6 +101,15 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenNotifications }) => {
           <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#141417] px-1.5 py-0.5 text-[10px] font-medium text-[#71717A] dark:text-[#A1A1AA]">
             <Command className="h-2.5 w-2.5" /> K
           </kbd>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setCommandPaletteOpen(true)}
+          className="sm:hidden rounded-md p-1.5 text-[#71717A] hover:bg-[#F0F0F4] hover:text-[#0B0B0D] dark:text-[#A1A1AA] dark:hover:bg-[#22222A] dark:hover:text-[#F7F7F9]"
+          title="Search (Cmd+K)"
+        >
+          <Search className="h-4 w-4" />
         </button>
 
         {/* Role Switcher Pill */}

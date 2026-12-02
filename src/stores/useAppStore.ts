@@ -72,13 +72,35 @@ interface AppState {
   assignLead: (leadId: string, employeeId: string) => void;
   updateLeadDetails: (leadId: string, updates: Partial<Lead>) => void;
   addLeadFromDiscovery: (opportunityId: string) => string;
+  addManualLead: (lead: {
+    name: string;
+    companyName: string;
+    industry: string;
+    email: string;
+    phone: string;
+    location: string;
+    budget: number;
+    requirement: string;
+    stage?: LeadStage;
+    intent?: 'high' | 'medium' | 'low';
+    ownerId?: string;
+  }) => string;
+
+  // Reports Actions
+  addReport: (report: Omit<Report, 'id' | 'createdDate'>) => void;
+
+  // AI & Settings Actions
+  customGeminiApiKey: string;
+  setCustomGeminiApiKey: (key: string) => void;
+  restoreWorkspaceData: (data: any) => boolean;
 
   // Discovery Actions
   runDiscoveryQuery: (query: string, filters?: any) => Promise<DiscoveryOpportunity[]>;
   toggleSaveDiscovery: (id: string) => void;
 
   // Conversation Actions
-  sendMessage: (conversationId: string, text: string, sender?: 'human' | 'prospect') => void;
+  sendMessage: (conversationId: string, text: string, sender?: 'human' | 'prospect', intentDetected?: string) => void;
+  sendAIMessage: (conversationId: string, text: string, intentDetected?: string, handoffRequired?: boolean) => void;
   takeOverConversation: (conversationId: string) => void;
   toggleAIForConversation: (conversationId: string, active: boolean) => void;
 
@@ -129,6 +151,9 @@ export const useAppStore = create<AppState>()(
       notifications: initialNotifications,
       creditBalance: initialCreditBalance,
       subscription: initialSubscription,
+      customGeminiApiKey: '',
+
+      setCustomGeminiApiKey: (key: string) => set({ customGeminiApiKey: key }),
 
       setUserRole: (role) => {
         set((state) => ({
@@ -293,6 +318,122 @@ export const useAppStore = create<AppState>()(
         return newLeadId;
       },
 
+      addManualLead: (leadInput) => {
+        const newLeadId = `lead-${Date.now()}`;
+        const newCompanyId = `comp-${Date.now()}`;
+        const newContactId = `cont-${Date.now()}`;
+        const domain = `${leadInput.companyName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'company'}.com`;
+
+        const newCompany: Company = {
+          id: newCompanyId,
+          name: leadInput.companyName,
+          domain,
+          industry: leadInput.industry || 'Technology & Services',
+          size: '10-50 employees',
+          location: leadInput.location || 'India',
+          website: `https://${domain}`,
+          description: `${leadInput.companyName} - Direct intake prospect requiring ${leadInput.requirement || 'business solutions'}.`,
+          signals: ['Direct Contact', 'Verified High Value Prospect'],
+        };
+
+        const newContact: Contact = {
+          id: newContactId,
+          companyId: newCompanyId,
+          name: leadInput.name,
+          role: 'Decision Maker',
+          email: leadInput.email || `contact@${domain}`,
+          phone: leadInput.phone || '+91 98000 00000',
+          isPrimary: true,
+        };
+
+        const assignedEmployee = leadInput.ownerId
+          ? get().employees.find((e) => e.id === leadInput.ownerId)
+          : undefined;
+
+        const score = leadInput.intent === 'high' ? 92 : leadInput.intent === 'medium' ? 78 : 65;
+
+        const newLead: Lead = {
+          id: newLeadId,
+          name: leadInput.name,
+          companyId: newCompanyId,
+          company: newCompany,
+          contact: newContact,
+          ownerId: leadInput.ownerId,
+          ownerName: assignedEmployee ? assignedEmployee.name : undefined,
+          source: 'manual_intake',
+          score,
+          intent: leadInput.intent || 'high',
+          stage: leadInput.stage || 'discovered',
+          budgetMin: Math.floor(leadInput.budget * 0.8),
+          budgetMax: leadInput.budget,
+          budgetFormatted: `₹${(leadInput.budget).toLocaleString('en-IN')}`,
+          location: leadInput.location || 'India',
+          requirement: leadInput.requirement,
+          suggestedService: leadInput.requirement,
+          matchReason: 'Manually qualified high-priority business lead',
+          signals: ['Direct Intake', 'Priority Prospect'],
+          confidenceScore: score,
+          lastActivityAt: new Date().toISOString(),
+          nextAction: 'Review requirement and dispatch preliminary introduction.',
+          tags: [leadInput.industry || 'Commercial', 'Direct Lead'],
+          timeline: [
+            {
+              id: `act-${Date.now()}`,
+              type: 'discovered',
+              description: `Lead created manually with budget of ₹${leadInput.budget.toLocaleString('en-IN')}.`,
+              timestamp: new Date().toISOString(),
+            },
+          ],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+
+        // Create initial conversation thread for this lead
+        const newConversation: Conversation = {
+          id: `conv-${Date.now()}`,
+          leadId: newLeadId,
+          leadName: leadInput.name,
+          companyName: leadInput.companyName,
+          channel: 'whatsapp',
+          aiActive: true,
+          status: 'active',
+          handoffRequired: false,
+          requirementSummary: {
+            need: leadInput.requirement,
+            budget: `₹${leadInput.budget.toLocaleString('en-IN')}`,
+            timeline: '30-45 days',
+            decisionMaker: leadInput.name,
+          },
+          messages: [
+            {
+              id: `msg-${Date.now()}`,
+              conversationId: `conv-${Date.now()}`,
+              sender: 'ai',
+              senderName: 'CoEmple AI Specialist',
+              text: `Hello ${leadInput.name}! Thank you for connecting with us regarding ${leadInput.requirement}. I'd be delighted to help explore how we can deliver this within your target timeframe.`,
+              timestamp: new Date().toISOString(),
+            },
+          ],
+          lastMessageAt: new Date().toISOString(),
+        };
+
+        set((state) => ({
+          companies: [newCompany, ...state.companies],
+          contacts: [newContact, ...state.contacts],
+          leads: [newLead, ...state.leads],
+          conversations: [newConversation, ...state.conversations],
+        }));
+
+        get().addNotification({
+          type: 'hot_lead',
+          title: `New lead created: ${leadInput.name} (${leadInput.companyName})`,
+          description: `Direct intake recorded. Budget: ₹${leadInput.budget.toLocaleString('en-IN')}.`,
+          linkRoute: `/app/leads/${newLeadId}`,
+        });
+
+        return newLeadId;
+      },
+
       // Discovery Actions
       runDiscoveryQuery: async (_query) => {
         get().useCredits(20, 'Lead discovery');
@@ -310,14 +451,16 @@ export const useAppStore = create<AppState>()(
       },
 
       // Conversation Actions
-      sendMessage: (conversationId, text, sender = 'human') => {
+      sendMessage: (conversationId, text, sender = 'human', intentDetected) => {
+        const conv = get().conversations.find((c) => c.id === conversationId);
         const newMessage = {
           id: `msg-${Date.now()}`,
           conversationId,
           sender,
-          senderName: sender === 'human' ? get().currentUser.name : 'Prospect',
+          senderName: sender === 'human' ? get().currentUser.name : conv?.leadName || 'Prospect',
           text,
           timestamp: new Date().toISOString(),
+          intentDetected,
         };
 
         set((state) => ({
@@ -327,6 +470,32 @@ export const useAppStore = create<AppState>()(
                 ...c,
                 messages: [...c.messages, newMessage],
                 lastMessageAt: new Date().toISOString(),
+              };
+            }
+            return c;
+          }),
+        }));
+      },
+
+      sendAIMessage: (conversationId, text, intentDetected = 'Sales Outreach', handoffRequired = false) => {
+        const newMessage = {
+          id: `msg-${Date.now()}`,
+          conversationId,
+          sender: 'ai' as const,
+          senderName: 'CoEmple AI (Gemini)',
+          text,
+          timestamp: new Date().toISOString(),
+          intentDetected,
+        };
+
+        set((state) => ({
+          conversations: state.conversations.map((c) => {
+            if (c.id === conversationId) {
+              return {
+                ...c,
+                messages: [...c.messages, newMessage],
+                lastMessageAt: new Date().toISOString(),
+                handoffRequired: handoffRequired || c.handoffRequired,
               };
             }
             return c;
@@ -349,11 +518,11 @@ export const useAppStore = create<AppState>()(
             conversations: state.conversations.map((c) =>
               c.id === conversationId
                 ? {
-                    ...c,
-                    aiActive: false,
-                    handoffRequired: false,
-                    status: 'active',
-                  }
+                  ...c,
+                  aiActive: false,
+                  handoffRequired: false,
+                  status: 'active',
+                }
                 : c
             ),
           };
@@ -466,11 +635,11 @@ export const useAppStore = create<AppState>()(
           proposals: state.proposals.map((p) =>
             p.id === proposalId
               ? {
-                  ...p,
-                  status: 'sent',
-                  sentAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString(),
-                }
+                ...p,
+                status: 'sent',
+                sentAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              }
               : p
           ),
         }));
@@ -649,6 +818,49 @@ export const useAppStore = create<AppState>()(
         }));
       },
 
+      addReport: (reportInput) => {
+        const newReport: Report = {
+          id: `rep-${Date.now()}`,
+          createdDate: new Date().toISOString(),
+          ...reportInput,
+        };
+
+        set((state) => ({
+          reports: [newReport, ...state.reports],
+        }));
+
+        get().addNotification({
+          type: 'report_ready',
+          title: `Report Ready: ${newReport.title}`,
+          description: `Analysis completed and available for executive download.`,
+          linkRoute: '/app/reports',
+        });
+      },
+
+      restoreWorkspaceData: (incomingData: any) => {
+        try {
+          const payload = incomingData?.data || incomingData;
+          if (!payload) return false;
+
+          set((state) => ({
+            ...state,
+            ...(payload.currentUser && { currentUser: payload.currentUser }),
+            ...(Array.isArray(payload.leads) && { leads: payload.leads }),
+            ...(Array.isArray(payload.companies) && { companies: payload.companies }),
+            ...(Array.isArray(payload.contacts) && { contacts: payload.contacts }),
+            ...(Array.isArray(payload.conversations) && { conversations: payload.conversations }),
+            ...(Array.isArray(payload.proposals) && { proposals: payload.proposals }),
+            ...(Array.isArray(payload.employees) && { employees: payload.employees }),
+            ...(Array.isArray(payload.reports) && { reports: payload.reports }),
+            ...(payload.subscription && { subscription: payload.subscription }),
+            ...(payload.creditBalance && { creditBalance: payload.creditBalance }),
+          }));
+          return true;
+        } catch {
+          return false;
+        }
+      },
+
       resetAllData: () => {
         set({
           currentUser: initialCurrentUser,
@@ -666,6 +878,7 @@ export const useAppStore = create<AppState>()(
           notifications: initialNotifications,
           creditBalance: initialCreditBalance,
           subscription: initialSubscription,
+          customGeminiApiKey: '',
         });
       },
     }),
@@ -686,6 +899,7 @@ export const useAppStore = create<AppState>()(
         notifications: state.notifications,
         creditBalance: state.creditBalance,
         subscription: state.subscription,
+        customGeminiApiKey: state.customGeminiApiKey,
       }),
     }
   )

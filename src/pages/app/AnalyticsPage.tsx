@@ -63,11 +63,10 @@ export const AnalyticsPage: React.FC = () => {
               key={t}
               type="button"
               onClick={() => setActiveTab(t)}
-              className={`rounded px-3 py-1 font-semibold capitalize transition-all ${
-                activeTab === t
-                  ? 'bg-[#8F7CFF] text-white shadow-subtle'
-                  : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#0B0B0D]'
-              }`}
+              className={`rounded px-3 py-1 font-semibold capitalize transition-all ${activeTab === t
+                ? 'bg-[#8F7CFF] text-white shadow-subtle'
+                : 'text-[#71717A] dark:text-[#A1A1AA] hover:text-[#0B0B0D]'
+                }`}
             >
               {t === 'ai' ? 'AI Performance' : t}
             </button>
