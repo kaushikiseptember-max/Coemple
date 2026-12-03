@@ -20,18 +20,18 @@ export const ReportsPage: React.FC = () => {
 
   // New report form state
   const [newTitle, setNewTitle] = useState('Weekly Revenue & Qualification Brief');
-  const [newType, setNewType] = useState('Weekly sales report');
-  const [newSummary, setNewSummary] = useState(
-    'Lead intake pace grew 22% this cycle with 4 new commercial proposals submitted. Discovery signals in retail and logistics exhibit higher conversion probability.'
-  );
-
   const reportTypes = [
-    'All Types',
     'Weekly sales report',
     'Customer requirement report',
     'Employee performance report',
     'Lead report',
-  ];
+  ] as const satisfies readonly Report['type'][];
+  const [newType, setNewType] = useState<Report['type']>(reportTypes[0]);
+  const [newSummary, setNewSummary] = useState(
+    'Lead intake pace grew 22% this cycle with 4 new commercial proposals submitted. Discovery signals in retail and logistics exhibit higher conversion probability.'
+  );
+
+  const filterTypes = ['All Types', ...reportTypes];
   const [filterType, setFilterType] = useState('All Types');
 
   const filteredReports = reports.filter((r) => {
@@ -91,7 +91,7 @@ export const ReportsPage: React.FC = () => {
 
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 text-xs">
-        {reportTypes.map((t) => (
+        {filterTypes.map((t) => (
           <button
             key={t}
             type="button"
@@ -254,7 +254,10 @@ export const ReportsPage: React.FC = () => {
               <label className="font-semibold text-[#0B0B0D] dark:text-[#F7F7F9]">Report Category</label>
               <select
                 value={newType}
-                onChange={(e) => setNewType(e.target.value)}
+                onChange={(e) => {
+                  const selectedType = reportTypes.find((type) => type === e.target.value);
+                  if (selectedType) setNewType(selectedType);
+                }}
                 className="w-full rounded border border-[#E7E7EB] dark:border-[#27272F] bg-[#FFFFFF] dark:bg-[#1A1A1F] px-3 py-2 focus-ring"
               >
                 <option value="Weekly sales report">Weekly sales report</option>

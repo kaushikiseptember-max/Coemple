@@ -350,7 +350,8 @@ export const useAppStore = create<AppState>()(
           ? get().employees.find((e) => e.id === leadInput.ownerId)
           : undefined;
 
-        const score = leadInput.intent === 'high' ? 92 : leadInput.intent === 'medium' ? 78 : 65;
+        const intent = leadInput.intent ?? 'high';
+        const score = intent === 'high' ? 92 : intent === 'medium' ? 78 : 65;
 
         const newLead: Lead = {
           id: newLeadId,
@@ -362,7 +363,7 @@ export const useAppStore = create<AppState>()(
           ownerName: assignedEmployee ? assignedEmployee.name : undefined,
           source: 'manual_intake',
           score,
-          intent: leadInput.intent || 'high',
+          intent,
           stage: leadInput.stage || 'discovered',
           budgetMin: Math.floor(leadInput.budget * 0.8),
           budgetMax: leadInput.budget,
@@ -398,11 +399,15 @@ export const useAppStore = create<AppState>()(
           aiActive: true,
           status: 'active',
           handoffRequired: false,
+          unreadCount: 0,
           requirementSummary: {
             need: leadInput.requirement,
             budget: `₹${leadInput.budget.toLocaleString('en-IN')}`,
             timeline: '30-45 days',
             decisionMaker: leadInput.name,
+            intent,
+            confidence: score,
+            recommendedAction: 'Review requirement and dispatch preliminary introduction.',
           },
           messages: [
             {

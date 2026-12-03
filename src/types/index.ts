@@ -4,7 +4,8 @@ export type LeadSource =
   | 'public_activity'
   | 'inbound'
   | 'referral'
-  | 'existing_contacts';
+  | 'existing_contacts'
+  | 'manual_intake';
 
 export type LeadIntent = 'low' | 'medium' | 'high';
 
@@ -273,7 +274,7 @@ export interface AIInsight {
 
 export interface NotificationItem {
   id: string;
-  type: 'hot_lead' | 'workload_alert' | 'proposal_activity' | 'hiring_match' | 'system';
+  type: 'hot_lead' | 'workload_alert' | 'proposal_activity' | 'hiring_match' | 'report_ready' | 'system';
   title: string;
   description: string;
   read: boolean;

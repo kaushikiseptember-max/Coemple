@@ -21,6 +21,7 @@ export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({ isOpen, 
       case 'hot_lead':
         return <Flame className="w-4 h-4 text-[#8F7CFF]" />;
       case 'proposal_activity':
+      case 'report_ready':
         return <FileText className="w-4 h-4 text-[#5475D6]" />;
       case 'workload_alert':
         return <AlertTriangle className="w-4 h-4 text-[#D99727]" />;
