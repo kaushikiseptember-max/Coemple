@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://coemple-flax.vercel.app/sitemap.xml
